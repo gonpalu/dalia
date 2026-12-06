@@ -20,7 +20,7 @@ img,audio,video{max-width:100%;border-radius:8px}
 </main>
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=11;
+const VER=12;
 fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t))}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -70,7 +70,7 @@ async function show(c){
  const m=document.createElement('div');m.className='card';
  m.innerHTML='<h3>Escríbeme</h3><form id="m"><textarea name="mensaje" rows="5" placeholder="Lo que quieras contarme"></textarea><input name="_honey" style="display:none" tabindex="-1" autocomplete="off"><label>📷 Foto (si quieres)<input type="file" id="ph" accept="image/*"></label><p><button type="button" id="rc" style="background:#fff;color:#b5486a;border:1px solid #b5486a">🎙️ Grabar audio (hasta 60 s)</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button>Enviar</button></form><p id="s"></p><small style="color:#aaa">v'+VER+'</small>';
  a.append(m);
- const rc=m.querySelector('#rc'),rs=m.querySelector('#rs'),ra=m.querySelector('#ra');
+ const sb=()=>[...m.querySelectorAll('form button')].find(b=>b.type==='submit'),fin=()=>{sb().disabled=false};const rc=m.querySelector('#rc'),rs=m.querySelector('#rs'),ra=m.querySelector('#ra');
  rc.onclick=async()=>{
   if(REC){REC.stop();return}
   try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -79,9 +79,9 @@ async function show(c){
    REC.ondataavailable=e=>e.data.size&&ch.push(e.data);
    let t0=Date.now();const tm=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);rs.textContent=s+' s';if(s>=60)REC.stop()},500);
    REC.onstop=async()=>{clearInterval(tm);st.getTracks().forEach(x=>x.stop());const bl=new Blob(ch,{type:REC.mimeType||mt});REC=null;rc.textContent='🎙️ Grabar de nuevo';
-    if(bl.size>300000){AUD=null;rs.textContent='Muy largo, graba algo más corto.';return}
-    AUD=await rd(bl);ra.src=URL.createObjectURL(bl);ra.hidden=false;rs.textContent='Listo'};
-   REC.start();rc.textContent='⏹️ Parar'
+    if(bl.size>300000){AUD=null;rs.textContent='Muy largo, graba algo más corto.';fin();return}
+    AUD=await rd(bl);ra.src=URL.createObjectURL(bl);ra.hidden=false;rs.textContent='Listo';fin()};
+   REC.start();rc.textContent='⏹️ Parar';sb().disabled=true;rs.textContent='Grabando… para la grabación para poder enviar'
   }catch(x){rs.textContent='No se pudo usar el micrófono.'}
  };
  m.querySelector('form').onsubmit=async ev=>{
