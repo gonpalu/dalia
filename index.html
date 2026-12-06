@@ -17,10 +17,11 @@ img,audio,video{max-width:100%;border-radius:8px}
 <form id="f"><input id="k" type="password" autocomplete="off" autocapitalize="off" autofocus><button>Entrar</button></form>
 <p id="e" class="err"></p></div>
 <div id="app" hidden></div>
+<p style="margin-top:2rem;text-align:center"><button type="button" id="upd" style="background:#fff;color:#b5486a;border:1px solid #b5486a;width:auto;padding:.4rem 1rem">🔄 Actualizar</button> <small id="vv" style="color:#999"></small></p>
 </main>
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=8;
+const VER=9;
 fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t))}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -28,6 +29,8 @@ async function seal(str){const iv=crypto.getRandomValues(new Uint8Array(12));con
 const rd=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
 async function shrink(file){const u=URL.createObjectURL(file);const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});const s=Math.min(1,1280/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);let q=.72,d;for(let i=0;i<6;i++){d=cv.toDataURL('image/jpeg',q);if(d.length<300000)break;q-=.12}if(d.length>=300000)throw new Error('foto');return d}
 let REC=null,AUD=null;
+document.getElementById('vv').textContent='v'+VER;
+document.getElementById('upd').onclick=async()=>{try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())};
 function dg(x){const s=document.getElementById('s');if(!s)return;const sm=document.createElement('small');sm.style.display='block';sm.textContent='[v'+VER+' '+((x&&x.name)||'')+' '+((x&&x.message)||x)+']';s.append(sm)}
 addEventListener('unhandledrejection',e=>dg(e.reason));addEventListener('error',e=>dg(e.error||e.message));
 async function dec(buf){const iv=buf.slice(0,12);return crypto.subtle.decrypt({name:'AES-GCM',iv},KEY,buf.slice(12));}
