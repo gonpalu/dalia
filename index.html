@@ -13,15 +13,14 @@ button{background:#b5486a;color:#fff;border:0;cursor:pointer}
 img,audio,video{max-width:100%;border-radius:8px}
 .err{color:#b00}.ok{color:#2a7}
 </style></head><body><main>
-<div id="gate"><h1>🌸</h1><p>Palabra llave:</p>
-<form id="f"><input id="k" type="password" autocomplete="off" autocapitalize="off" autofocus><button>Entrar</button></form>
+<div id="gate"><h1>🌸</h1><form id="f"><input id="k" type="password" autocomplete="off" autocapitalize="off" autofocus><button>Entrar</button></form>
 <p id="e" class="err"></p></div>
 <div id="app" hidden></div>
 <p style="margin-top:2rem;text-align:center"><button type="button" id="upd" style="background:#fff;color:#b5486a;border:1px solid #b5486a;width:auto;padding:.4rem 1rem">🔄 Actualizar</button> <small id="vv" style="color:#999"></small></p>
 </main>
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=10;
+const VER=11;
 fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t))}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -53,7 +52,7 @@ document.getElementById('f').onsubmit=async ev=>{
 async function show(c){
  document.getElementById('gate').hidden=true;
  const a=document.getElementById('app');a.hidden=false;
- const h=document.createElement('h1');h.textContent=c.title||'';a.append(h);
+ const h=document.createElement('h1');h.textContent='Hola, '+(c.zone||'');a.append(h);
  const p=document.createElement('p');p.textContent=c.intro||'';a.append(p);
  for(const it of c.items||[]){
   const d=document.createElement('div');d.className='card';
@@ -69,7 +68,7 @@ async function show(c){
   a.append(d);
  }
  const m=document.createElement('div');m.className='card';
- m.innerHTML='<h3>Escríbeme</h3><form id="m"><input name="nombre" placeholder="Tu nombre (si quieres)"><textarea name="mensaje" rows="5" placeholder="Lo que quieras contarme"></textarea><input name="_honey" style="display:none" tabindex="-1" autocomplete="off"><label>📷 Foto (si quieres)<input type="file" id="ph" accept="image/*"></label><p><button type="button" id="rc" style="background:#fff;color:#b5486a;border:1px solid #b5486a">🎙️ Grabar audio (hasta 60 s)</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button>Enviar</button></form><p id="s"></p><small style="color:#aaa">v'+VER+'</small>';
+ m.innerHTML='<h3>Escríbeme</h3><form id="m"><textarea name="mensaje" rows="5" placeholder="Lo que quieras contarme"></textarea><input name="_honey" style="display:none" tabindex="-1" autocomplete="off"><label>📷 Foto (si quieres)<input type="file" id="ph" accept="image/*"></label><p><button type="button" id="rc" style="background:#fff;color:#b5486a;border:1px solid #b5486a">🎙️ Grabar audio (hasta 60 s)</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button>Enviar</button></form><p id="s"></p><small style="color:#aaa">v'+VER+'</small>';
  a.append(m);
  const rc=m.querySelector('#rc'),rs=m.querySelector('#rs'),ra=m.querySelector('#ra');
  rc.onclick=async()=>{
@@ -93,7 +92,7 @@ async function show(c){
   let ok=false,sentBox=false,det='';
   try{
    if(!c.box){if(f||AUD)throw new Error('nobox')}
-   else{const pl={u:Math.random().toString(36).slice(2,10),n:fd.get('nombre')||'',m:txt};if(f)pl.i=await shrink(f);if(AUD)pl.a=AUD;
+   else{const pl={u:Math.random().toString(36).slice(2,10),n:(c.zone||''),m:txt};if(f)pl.i=await shrink(f);if(AUD)pl.a=AUD;
     const d=await seal(JSON.stringify(pl));
     const body=JSON.stringify({z:c.box.z,w:c.box.w,t:f?'i':AUD?'a':'t',d});
     try{const r=await fetch(c.box.u,{method:'POST',body,headers:{'Content-Type':'text/plain;charset=utf-8'}});
@@ -106,7 +105,7 @@ async function show(c){
    const sm=document.createElement('small');sm.style.display='block';sm.textContent=' [v'+VER+' '+((x&&x.name)||'')+' '+(m||'')+']';s.append(sm);
    if(m!=='box'||!txt||f||AUD)return}
   if(!sentBox&&c.mailbox&&txt&&!f&&!AUD){try{fd.append('_subject','Mensaje nuevo - '+(c.zone||''));fd.append('_template','box');fd.append('zona',c.zone||'');const r=await fetch(c.mailbox,{method:'POST',body:fd,headers:{Accept:'application/json'}});ok=r.ok}catch{}}
-  else if(sentBox&&c.mailbox){try{const g=new FormData();g.append('nombre',fd.get('nombre')||'');g.append('mensaje',txt||'(sin texto)'+(f?' + foto':'')+(AUD?' + audio':''));g.append('_subject','Mensaje nuevo - '+(c.zone||''));g.append('_template','box');g.append('zona',c.zone||'');g.append('_honey','');await fetch(c.mailbox,{method:'POST',body:g,headers:{Accept:'application/json'}})}catch{}}
+  else if(sentBox&&c.mailbox){try{const g=new FormData();g.append('nombre',(c.zone||''));g.append('mensaje',txt||'(sin texto)'+(f?' + foto':'')+(AUD?' + audio':''));g.append('_subject','Mensaje nuevo - '+(c.zone||''));g.append('_template','box');g.append('zona',c.zone||'');g.append('_honey','');await fetch(c.mailbox,{method:'POST',body:g,headers:{Accept:'application/json'}})}catch{}}
   if(ok){ev.target.reset();AUD=null;ra.hidden=true;rs.textContent='';s.className='ok';s.textContent='Enviado. Gracias 💛'}
   else{s.className='err';s.textContent='No se ha podido enviar. Prueba otra vez.'}
  };
