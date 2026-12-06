@@ -19,7 +19,7 @@ img,audio,video{max-width:100%;border-radius:8px}
 </main>
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=16;
+const VER=17;
 fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t)+location.hash)}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -87,7 +87,7 @@ async function show(c){
   if(ST.v2){ft.append(bk,bx);d.append(ft)}
   a.append(d);if(io&&ST.v2)io.observe(d);
  }
- const nt=document.createElement('p');nt.style.cssText='color:#999;font-size:.8rem;text-align:center';nt.textContent='Papá puede ver qué entradas has abierto. Puedes quitar de tu página lo que no quieras ver.';if(ST.v2)a.append(nt);
+ const nt=document.createElement('p');nt.style.cssText='color:#999;font-size:.8rem;text-align:center';nt.textContent='Papá puede ver qué entradas has abierto.';if(ST.v2)a.append(nt);
  const m=document.createElement('div');m.className='card';
  m.innerHTML='<h3>Escríbeme</h3><form id="m"><textarea name="mensaje" rows="5" placeholder="Lo que quieras contarme"></textarea><input name="_honey" style="display:none" tabindex="-1" autocomplete="off"><label>📷 Foto (si quieres)<input type="file" id="ph" accept="image/*"></label><p><button type="button" id="rc" style="background:#fff;color:#b5486a;border:1px solid #b5486a">🎙️ Grabar audio (hasta 60 s)</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button>Enviar</button></form><p id="s"></p>';
  a.append(m);
