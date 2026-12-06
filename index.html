@@ -28,8 +28,12 @@ document.getElementById('f').onsubmit=async ev=>{
   const meta=await (await fetch('data.json',{cache:'no-store'})).json();
   const raw=new TextEncoder().encode(document.getElementById('k').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '));
   const base=await crypto.subtle.importKey('raw',raw,'PBKDF2',false,['deriveKey']);
-  KEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(meta.salt),iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-  const c=JSON.parse(new TextDecoder().decode(await dec(b64(meta.d))));
+  let c=null;
+  for(const z of (meta.zones||[{salt:meta.salt,d:meta.d}])){
+   try{KEY=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(z.salt),iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    c=JSON.parse(new TextDecoder().decode(await dec(b64(z.d))));break}catch(x){}
+  }
+  if(!c)throw 0;
   document.getElementById('k').value='';
   show(c);
  }catch(x){e.textContent='Esa no es la palabra.';}
@@ -57,7 +61,7 @@ async function show(c){
  a.append(m);
  m.querySelector('form').onsubmit=async ev=>{
   ev.preventDefault();const s=document.getElementById('s');
-  const fd=new FormData(ev.target);fd.append('_subject','Mensaje nuevo');fd.append('_template','box');
+  const fd=new FormData(ev.target);fd.append('_subject','Mensaje nuevo - '+(c.zone||''));fd.append('_template','box');fd.append('zona',c.zone||'');
   try{const r=await fetch(c.mailbox,{method:'POST',body:fd,headers:{Accept:'application/json'}});
    if(!r.ok)throw 0;ev.target.reset();s.className='ok';s.textContent='Enviado. Gracias 💛';}
   catch{s.className='err';s.textContent='No se ha podido enviar. Prueba otra vez.';}
