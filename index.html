@@ -18,9 +18,10 @@ img,audio,video{max-width:100%;border-radius:8px}
 <div id="app" hidden></div>
 </main>
 <script>
+const HASH0=location.hash;
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=17;
-fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t)+location.hash)}).catch(()=>{});
+const VER=18;
+fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t)+HASH0)}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 async function seal(str){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(str)));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64e(o)}
@@ -62,9 +63,7 @@ async function show(c){
  const a=document.getElementById('app');a.hidden=false;
  const h=document.createElement('h1');h.textContent='Hola, '+(c.zone||'');a.append(h);
  const p=document.createElement('p');p.textContent=c.intro||'';a.append(p);
- const ST=await estado(c);const sentR=new Set(LS('sr_'+(c.zone||''))||[]);let pend=new Set(),rt=null;
- const flush=()=>{if(!pend.size)return;const ids=[...pend];pend=new Set();ids.forEach(i=>sentR.add(i));LS('sr_'+(c.zone||''),[...sentR]);evsend(c,'r',{ids})};
- const io=window.IntersectionObserver?new IntersectionObserver(es=>{for(const e of es){const el=e.target;if(e.isIntersecting&&e.intersectionRatio>=0.6){if(!sentR.has(el.dataset.id)&&!el._t){el._t=setTimeout(()=>{pend.add(el.dataset.id);clearTimeout(rt);rt=setTimeout(flush,2000)},1500)}}else if(el._t){clearTimeout(el._t);el._t=null}}},{threshold:[0.6]}):null;
+ const ST=await estado(c);
  for(const it of c.items||[]){
   const id=iid(it);if(ST.v2&&ST.X.has(id))continue;
   const d=document.createElement('div');d.className='card';d.dataset.id=id;
@@ -85,9 +84,8 @@ async function show(c){
   bx.style.cssText='background:#fff;color:#777;border:1px solid #ccc;width:auto;padding:.4rem .9rem;min-height:44px';
   bx.onclick=()=>{if(!confirm('¿Quitar esto de tu página? Papá conserva una copia de lo que él escribe.'))return;ST.X.add(id);ST.K.delete(id);ST.save();evsend(c,'x',{id});d.remove()};
   if(ST.v2){ft.append(bk,bx);d.append(ft)}
-  a.append(d);if(io&&ST.v2)io.observe(d);
+  a.append(d);
  }
- const nt=document.createElement('p');nt.style.cssText='color:#999;font-size:.8rem;text-align:center';nt.textContent='Papá puede ver qué entradas has abierto.';if(ST.v2)a.append(nt);
  const m=document.createElement('div');m.className='card';
  m.innerHTML='<h3>Escríbeme</h3><form id="m"><textarea name="mensaje" rows="5" placeholder="Lo que quieras contarme"></textarea><input name="_honey" style="display:none" tabindex="-1" autocomplete="off"><label>📷 Foto (si quieres)<input type="file" id="ph" accept="image/*"></label><p><button type="button" id="rc" style="background:#fff;color:#b5486a;border:1px solid #b5486a">🎙️ Grabar audio (hasta 60 s)</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button>Enviar</button></form><p id="s"></p>';
  a.append(m);
@@ -131,11 +129,11 @@ async function show(c){
   else{s.className='err';s.textContent='No se ha podido enviar. Prueba otra vez.'}
  };
 }
-try{const h=decodeURIComponent(location.hash.slice(1));if(h){history.replaceState(null,'',location.pathname+location.search);document.getElementById('k').value=h;document.getElementById('f').dispatchEvent(new Event('submit',{cancelable:true}))}
+try{const h=decodeURIComponent(HASH0.slice(1));if(h){history.replaceState(null,'',location.pathname+location.search);document.getElementById('k').value=h;document.getElementById('f').dispatchEvent(new Event('submit',{cancelable:true}))}
 }catch(x){}
 
 async function refrescar(){
- try{const t=await (await fetch('v.txt?'+Date.now(),{cache:'no-store'})).text();if(+t>VER&&!REC){location.replace(location.pathname+'?v='+(+t)+location.hash);return}}catch(e){}
+ try{const t=await (await fetch('v.txt?'+Date.now(),{cache:'no-store'})).text();if(+t>VER&&!REC){location.replace(location.pathname+'?v='+(+t)+HASH0);return}}catch(e){}
  if(!KEY||!CUR||REC||AUD)return;
  const ta=document.querySelector('#app textarea');if(ta&&ta.value.trim())return;
  try{const meta=await (await fetch('data.json',{cache:'no-store'})).json();
