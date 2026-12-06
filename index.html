@@ -21,7 +21,7 @@ img,audio,video{max-width:100%;border-radius:8px}
 const HASH0=location.hash;
 function reloadFull(v){let h=HASH0;try{if(window.KTXT){sessionStorage.setItem('kk',window.KTXT);h=''}}catch(e){}location.replace(location.pathname+'?v='+v+h)}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=20;
+const VER=21;
 fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))reloadFull(+t)}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -67,7 +67,7 @@ async function show(c){
  const hl=document.createElement('span');hl.textContent='🌸 Dalia';hl.style.cssText='font-size:1rem;font-weight:600;color:#b5486a';
  const hb=document.createElement('span');hb.style.cssText='display:flex;gap:.4rem';
  const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='background:#fff;color:#b5486a;border:1px solid #b5486a;width:auto;min-height:32px;padding:.25rem .7rem;margin:0;font-size:.85rem';b.onclick=f;return b};
- const bu=mk('🔄 Actualizar',async()=>{bu.textContent='…';try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}reloadFull(Date.now())});
+ const bu=mk('🔄 Actualizar web',async()=>{bu.textContent='…';try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}reloadFull(Date.now())});
  const bs=mk('Salir',()=>{KEY=null;CUR=null;window.KTXT=null;try{sessionStorage.removeItem('kk')}catch(e){}const ap=document.getElementById('app');ap.hidden=true;ap.innerHTML='';document.getElementById('gate').hidden=false;window.scrollTo(0,0)});
  hb.append(bu,bs);hd.append(hl,hb);a.append(hd);
  const h=document.createElement('h1');h.textContent='Hola, '+(c.zone||'');a.append(h);
