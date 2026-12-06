@@ -24,7 +24,7 @@ let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 async function seal(str){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(str)));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64e(o)}
 const rd=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
-async function shrink(file){const u=URL.createObjectURL(file);const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});const s=Math.min(1,1280/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);let q=.72,d;for(let i=0;i<6;i++){d=cv.toDataURL('image/jpeg',q);if(d.length<380000)break;q-=.12}if(d.length>=380000)throw new Error('foto');return d}
+async function shrink(file){const u=URL.createObjectURL(file);const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});const s=Math.min(1,1280/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);let q=.72,d;for(let i=0;i<6;i++){d=cv.toDataURL('image/jpeg',q);if(d.length<300000)break;q-=.12}if(d.length>=300000)throw new Error('foto');return d}
 let REC=null,AUD=null;
 async function dec(buf){const iv=buf.slice(0,12);return crypto.subtle.decrypt({name:'AES-GCM',iv},KEY,buf.slice(12));}
 document.getElementById('f').onsubmit=async ev=>{
@@ -83,13 +83,21 @@ async function show(c){
   const fd=new FormData(ev.target);const f=m.querySelector('#ph').files[0];
   const txt=(fd.get('mensaje')||'').trim();
   if(!txt&&!f&&!AUD){s.className='err';s.textContent='Escribe algo, o añade una foto o un audio.';return}
-  let ok=false,sentBox=false;
+  let ok=false,sentBox=false,det='';
   try{
-   if(c.box){const pl={n:fd.get('nombre')||'',m:txt};if(f)pl.i=await shrink(f);if(AUD)pl.a=AUD;
+   if(!c.box){if(f||AUD)throw new Error('nobox')}
+   else{const pl={u:Math.random().toString(36).slice(2,10),n:fd.get('nombre')||'',m:txt};if(f)pl.i=await shrink(f);if(AUD)pl.a=AUD;
     const d=await seal(JSON.stringify(pl));
-    const r=await fetch(c.box.u,{method:'POST',body:JSON.stringify({z:c.box.z,w:c.box.w,t:f?'i':AUD?'a':'t',d}),headers:{'Content-Type':'text/plain;charset=utf-8'}});
-    const j=await r.json();if(!j.ok)throw new Error(j.e||'box');sentBox=true;ok=true}
-  }catch(x){s.className='err';s.textContent=x&&x.message==='foto'?'La foto es demasiado grande.':x&&x.message==='limite'?'Hoy ya has enviado varios mensajes. Prueba mañana.':'No se ha podido enviar. Prueba otra vez.';if(!(x&&x.message==='box'))return}
+    const body=JSON.stringify({z:c.box.z,w:c.box.w,t:f?'i':AUD?'a':'t',d});
+    try{const r=await fetch(c.box.u,{method:'POST',body,headers:{'Content-Type':'text/plain;charset=utf-8'}});
+     const j=await r.json();if(!j.ok)throw new Error(j.e||'box');sentBox=true;ok=true}
+    catch(x){ if(x&&x.name==='TypeError'){ // el navegador no deja leer la respuesta: se envía igual sin leerla
+      await fetch(c.box.u,{method:'POST',body,mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'}});sentBox=true;ok=true;det='sin confirmación'}
+     else throw x}}
+  }catch(x){const m=x&&x.message;s.className='err';
+   s.textContent=m==='foto'?'La foto es demasiado grande.':m==='limite'?'Hoy ya has enviado varios mensajes. Prueba mañana.':m==='nobox'?'Recarga la página y vuelve a entrar.':m==='tamano'?'Es demasiado grande: manda la foto o el audio por separado.':'No se ha podido enviar. Prueba otra vez.';
+   const sm=document.createElement('small');sm.style.display='block';sm.textContent=' ['+((x&&x.name)||'')+' '+(m||'')+']';s.append(sm);
+   if(m!=='box'||!txt||f||AUD)return}
   if(!sentBox&&c.mailbox&&txt&&!f&&!AUD){try{fd.append('_subject','Mensaje nuevo - '+(c.zone||''));fd.append('_template','box');fd.append('zona',c.zone||'');const r=await fetch(c.mailbox,{method:'POST',body:fd,headers:{Accept:'application/json'}});ok=r.ok}catch{}}
   else if(sentBox&&c.mailbox){try{const g=new FormData();g.append('nombre',fd.get('nombre')||'');g.append('mensaje',txt||'(sin texto)'+(f?' + foto':'')+(AUD?' + audio':''));g.append('_subject','Mensaje nuevo - '+(c.zone||''));g.append('_template','box');g.append('zona',c.zone||'');g.append('_honey','');await fetch(c.mailbox,{method:'POST',body:g,headers:{Accept:'application/json'}})}catch{}}
   if(ok){ev.target.reset();AUD=null;ra.hidden=true;rs.textContent='';s.className='ok';s.textContent='Enviado. Gracias 💛'}
