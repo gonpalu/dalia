@@ -21,7 +21,7 @@ img,audio,video{max-width:100%;border-radius:8px}
 </main>
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=9;
+const VER=10;
 fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t))}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -111,4 +111,6 @@ async function show(c){
   else{s.className='err';s.textContent='No se ha podido enviar. Prueba otra vez.'}
  };
 }
+try{const h=decodeURIComponent(location.hash.slice(1));if(h){history.replaceState(null,'',location.pathname+location.search);document.getElementById('k').value=h;document.getElementById('f').dispatchEvent(new Event('submit',{cancelable:true}))}
+}catch(x){}
 </script></body></html>
