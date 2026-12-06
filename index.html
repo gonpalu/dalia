@@ -20,7 +20,7 @@ img,audio,video{max-width:100%;border-radius:8px}
 </main>
 <script>
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=13;
+const VER=14;
 fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t))}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
@@ -32,6 +32,16 @@ document.getElementById('vv').textContent='v'+VER;
 document.getElementById('upd').onclick=async()=>{try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}if(navigator.serviceWorker){for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}}catch(e){}location.replace(location.pathname+'?v='+Date.now())};
 function dg(x){const s=document.getElementById('s');if(!s)return;const sm=document.createElement('small');sm.style.display='block';sm.textContent='[v'+VER+' '+((x&&x.name)||'')+' '+((x&&x.message)||x)+']';s.append(sm)}
 addEventListener('unhandledrejection',e=>dg(e.reason));addEventListener('error',e=>dg(e.error||e.message));
+
+const iid=it=>{if(it.id)return it.id;const s=(it.title||'')+'|'+(it.body||'')+'|'+(it.file||'');let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return 'h'+(h>>>0).toString(16)};
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+function evsend(c,t,obj){if(!c.box)return;obj.zn=c.zone||'';const body=JSON.stringify({z:c.box.z,w:c.box.w,t,d:JSON.stringify(obj)});
+ fetch(c.box.u,{method:'POST',body,headers:{'Content-Type':'text/plain;charset=utf-8'}}).catch(()=>fetch(c.box.u,{method:'POST',body,mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'}}).catch(()=>{}))}
+async function estado(c){const zn=c.zone||'';const loc=LS('st_'+zn)||{};const X=new Set(loc.x||[]),K=new Set(loc.k||[]);let v2=false;
+ if(c.box){try{const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),2500);const r=await (await fetch(c.box.u+'?z='+encodeURIComponent(c.box.z)+'&w='+encodeURIComponent(c.box.w),{signal:ctl.signal,cache:'no-store'})).json();clearTimeout(tm);
+  if(r.ok){v2=true;const S2={};for(const e of r.e||[]){let o;try{o=JSON.parse(e.d)}catch(x){continue}if(o.zn!==zn)continue;S2[o.id]=e.t}
+   for(const id in S2){const t=S2[id];if(t==='x'){X.add(id);K.delete(id)}else if(t==='k'){K.add(id);X.delete(id)}else if(t==='u'){K.delete(id);X.delete(id)}}}}catch(e){}}
+ return {X,K,v2,save(){LS('st_'+zn,{x:[...X],k:[...K]})}}}
 async function dec(buf){const iv=buf.slice(0,12);return crypto.subtle.decrypt({name:'AES-GCM',iv},KEY,buf.slice(12));}
 document.getElementById('f').onsubmit=async ev=>{
  ev.preventDefault();const e=document.getElementById('e');e.textContent='';
@@ -54,8 +64,12 @@ async function show(c){
  const a=document.getElementById('app');a.hidden=false;
  const h=document.createElement('h1');h.textContent='Hola, '+(c.zone||'');a.append(h);
  const p=document.createElement('p');p.textContent=c.intro||'';a.append(p);
+ const ST=await estado(c);const sentR=new Set(LS('sr_'+(c.zone||''))||[]);let pend=new Set(),rt=null;
+ const flush=()=>{if(!pend.size)return;const ids=[...pend];pend=new Set();ids.forEach(i=>sentR.add(i));LS('sr_'+(c.zone||''),[...sentR]);evsend(c,'r',{ids})};
+ const io=window.IntersectionObserver?new IntersectionObserver(es=>{for(const e of es){const el=e.target;if(e.isIntersecting&&e.intersectionRatio>=0.6){if(!sentR.has(el.dataset.id)&&!el._t){el._t=setTimeout(()=>{pend.add(el.dataset.id);clearTimeout(rt);rt=setTimeout(flush,2000)},1500)}}else if(el._t){clearTimeout(el._t);el._t=null}}},{threshold:[0.6]}):null;
  for(const it of c.items||[]){
-  const d=document.createElement('div');d.className='card';
+  const id=iid(it);if(ST.v2&&ST.X.has(id))continue;
+  const d=document.createElement('div');d.className='card';d.dataset.id=id;
   if(it.title){const t=document.createElement('h3');t.textContent=it.title;d.append(t);}
   if(it.body){const q=document.createElement('p');q.style.whiteSpace='pre-wrap';q.textContent=it.body;d.append(q);}
   if(it.file){
@@ -65,8 +79,17 @@ async function show(c){
    const el=document.createElement(it.type==='audio'?'audio':it.type==='video'?'video':'img');
    el.src=u;if(it.type!=='image')el.controls=true;d.append(el);
   }
-  a.append(d);
+  const ft=document.createElement('p');ft.style.cssText='margin:.6rem 0 0;display:flex;gap:.5rem;flex-wrap:wrap';
+  const bk=document.createElement('button');bk.type='button';const sk=()=>{bk.textContent=ST.K.has(id)?'♥ Guardada':'♡ Guardar'};sk();
+  bk.style.cssText='background:#fff;color:#b5486a;border:1px solid #b5486a;width:auto;padding:.4rem .9rem;min-height:44px';
+  bk.onclick=()=>{if(ST.K.has(id)){ST.K.delete(id);evsend(c,'u',{id})}else{ST.K.add(id);evsend(c,'k',{id})}ST.save();sk()};
+  const bx=document.createElement('button');bx.type='button';bx.textContent='Quitar de mi página';
+  bx.style.cssText='background:#fff;color:#777;border:1px solid #ccc;width:auto;padding:.4rem .9rem;min-height:44px';
+  bx.onclick=()=>{if(!confirm('¿Quitar esto de tu página? Papá conserva una copia de lo que él escribe.'))return;ST.X.add(id);ST.K.delete(id);ST.save();evsend(c,'x',{id});d.remove()};
+  if(ST.v2){ft.append(bk,bx);d.append(ft)}
+  a.append(d);if(io&&ST.v2)io.observe(d);
  }
+ const nt=document.createElement('p');nt.style.cssText='color:#999;font-size:.8rem;text-align:center';nt.textContent='Papá puede ver qué entradas has abierto. Puedes quitar de tu página lo que no quieras ver.';if(ST.v2)a.append(nt);
  const m=document.createElement('div');m.className='card';
  m.innerHTML='<h3>Escríbeme</h3><form id="m"><textarea name="mensaje" rows="5" placeholder="Lo que quieras contarme"></textarea><input name="_honey" style="display:none" tabindex="-1" autocomplete="off"><label>📷 Foto (si quieres)<input type="file" id="ph" accept="image/*"></label><p><button type="button" id="rc" style="background:#fff;color:#b5486a;border:1px solid #b5486a">🎙️ Grabar audio (hasta 60 s)</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button>Enviar</button></form><p id="s"></p><small style="color:#aaa">v'+VER+'</small>';
  a.append(m);
