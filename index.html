@@ -19,9 +19,10 @@ img,audio,video{max-width:100%;border-radius:8px}
 </main>
 <script>
 const HASH0=location.hash;
+function reloadFull(v){let h=HASH0;try{if(window.KTXT){sessionStorage.setItem('kk',window.KTXT);h=''}}catch(e){}location.replace(location.pathname+'?v='+v+h)}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const VER=18;
-fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))location.replace(location.pathname+'?v='+(+t)+HASH0)}).catch(()=>{});
+const VER=20;
+fetch('v.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'0').then(t=>{if(+t>VER&&!/[?&]v=/.test(location.search))reloadFull(+t)}).catch(()=>{});
 let KEY;
 const b64e=u=>{let s='';u=new Uint8Array(u);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
 async function seal(str){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(str)));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return b64e(o)}
@@ -53,7 +54,7 @@ document.getElementById('f').onsubmit=async ev=>{
     c=JSON.parse(new TextDecoder().decode(await dec(b64(z.d))));break}catch(x){}
   }
   if(!c)throw 0;
-  document.getElementById('k').value='';
+  window.KTXT=document.getElementById('k').value;document.getElementById('k').value='';
   CUR=JSON.stringify(c);show(c);
  }catch(x){e.textContent='Esa no es la palabra.';}
 };
@@ -61,9 +62,19 @@ async function show(c){
  document.getElementById('app').innerHTML='';
  document.getElementById('gate').hidden=true;
  const a=document.getElementById('app');a.hidden=false;
+
+ const hd=document.createElement('div');hd.style.cssText='position:sticky;top:0;z-index:20;background:#fdf6f0;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.35rem 0;margin:-.2rem 0 .6rem;border-bottom:1px solid #f0e2da';
+ const hl=document.createElement('span');hl.textContent='🌸 Dalia';hl.style.cssText='font-size:1rem;font-weight:600;color:#b5486a';
+ const hb=document.createElement('span');hb.style.cssText='display:flex;gap:.4rem';
+ const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='background:#fff;color:#b5486a;border:1px solid #b5486a;width:auto;min-height:32px;padding:.25rem .7rem;margin:0;font-size:.85rem';b.onclick=f;return b};
+ const bu=mk('🔄 Actualizar',async()=>{bu.textContent='…';try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}reloadFull(Date.now())});
+ const bs=mk('Salir',()=>{KEY=null;CUR=null;window.KTXT=null;try{sessionStorage.removeItem('kk')}catch(e){}const ap=document.getElementById('app');ap.hidden=true;ap.innerHTML='';document.getElementById('gate').hidden=false;window.scrollTo(0,0)});
+ hb.append(bu,bs);hd.append(hl,hb);a.append(hd);
  const h=document.createElement('h1');h.textContent='Hola, '+(c.zone||'');a.append(h);
  const p=document.createElement('p');p.textContent=c.intro||'';a.append(p);
- const ST=await estado(c);
+ const ST=await estado(c);const sentR=new Set(LS('sr_'+(c.zone||''))||[]);let pend=new Set(),rt=null;
+ const flush=()=>{if(!pend.size)return;const ids=[...pend];pend=new Set();ids.forEach(i=>sentR.add(i));LS('sr_'+(c.zone||''),[...sentR]);evsend(c,'r',{ids})};
+ const io=window.IntersectionObserver?new IntersectionObserver(es=>{for(const e of es){const el=e.target;if(e.isIntersecting&&e.intersectionRatio>=0.6){if(!sentR.has(el.dataset.id)&&!el._t){el._t=setTimeout(()=>{pend.add(el.dataset.id);clearTimeout(rt);rt=setTimeout(flush,2000)},1500)}}else if(el._t){clearTimeout(el._t);el._t=null}}},{threshold:[0.6]}):null;
  for(const it of c.items||[]){
   const id=iid(it);if(ST.v2&&ST.X.has(id))continue;
   const d=document.createElement('div');d.className='card';d.dataset.id=id;
@@ -84,7 +95,7 @@ async function show(c){
   bx.style.cssText='background:#fff;color:#777;border:1px solid #ccc;width:auto;padding:.4rem .9rem;min-height:44px';
   bx.onclick=()=>{if(!confirm('¿Quitar esto de tu página? Papá conserva una copia de lo que él escribe.'))return;ST.X.add(id);ST.K.delete(id);ST.save();evsend(c,'x',{id});d.remove()};
   if(ST.v2){ft.append(bk,bx);d.append(ft)}
-  a.append(d);
+  a.append(d);if(io&&ST.v2)io.observe(d);
  }
  const m=document.createElement('div');m.className='card';
  m.innerHTML='<h3>Escríbeme</h3><form id="m"><textarea name="mensaje" rows="5" placeholder="Lo que quieras contarme"></textarea><input name="_honey" style="display:none" tabindex="-1" autocomplete="off"><label>📷 Foto (si quieres)<input type="file" id="ph" accept="image/*"></label><p><button type="button" id="rc" style="background:#fff;color:#b5486a;border:1px solid #b5486a">🎙️ Grabar audio (hasta 60 s)</button> <small id="rs"></small></p><audio id="ra" controls hidden></audio><button>Enviar</button></form><p id="s"></p>';
@@ -129,13 +140,13 @@ async function show(c){
   else{s.className='err';s.textContent='No se ha podido enviar. Prueba otra vez.'}
  };
 }
-try{const h=decodeURIComponent(HASH0.slice(1));if(h){history.replaceState(null,'',location.pathname+location.search);document.getElementById('k').value=h;document.getElementById('f').dispatchEvent(new Event('submit',{cancelable:true}))}
+try{let h=HASH0.slice(1)?decodeURIComponent(HASH0.slice(1)):(sessionStorage.getItem('kk')||'');sessionStorage.removeItem('kk');if(h){history.replaceState(null,'',location.pathname+location.search);document.getElementById('k').value=h;document.getElementById('f').dispatchEvent(new Event('submit',{cancelable:true}))}
 }catch(x){}
 
-async function refrescar(){
- try{const t=await (await fetch('v.txt?'+Date.now(),{cache:'no-store'})).text();if(+t>VER&&!REC){location.replace(location.pathname+'?v='+(+t)+HASH0);return}}catch(e){}
- if(!KEY||!CUR||REC||AUD)return;
- const ta=document.querySelector('#app textarea');if(ta&&ta.value.trim())return;
+async function refrescar(force){
+ try{const t=await (await fetch('v.txt?'+Date.now(),{cache:'no-store'})).text();if(+t>VER&&!REC){reloadFull(+t);return}}catch(e){}
+ if(!KEY||!CUR||REC||(AUD&&!force))return;
+ const ta=document.querySelector('#app textarea');if(ta&&ta.value.trim()&&!force)return;
  try{const meta=await (await fetch('data.json',{cache:'no-store'})).json();
   for(const z of (meta.zones||[])){try{const c=JSON.parse(new TextDecoder().decode(await dec(b64(z.d))));if(JSON.stringify(c)!==CUR){CUR=JSON.stringify(c);await show(c)}break}catch(x){}}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refrescar()});
